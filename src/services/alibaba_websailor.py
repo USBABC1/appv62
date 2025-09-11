@@ -1,4 +1,3 @@
-# services/alibaba_websailor.py
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
@@ -21,6 +20,9 @@ import asyncio
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from services.auto_save_manager import salvar_etapa, salvar_erro
 
+# Configuração do logger
+logger = logging.getLogger(__name__)
+
 # Importação condicional do ViralImageFinder
 try:
     from services.viral_integration_service import ViralImageFinder
@@ -29,8 +31,6 @@ try:
 except ImportError as e:
     VIRAL_IMAGE_FINDER_AVAILABLE = False
     logger.warning(f"⚠️ ViralImageFinder não encontrado - a busca de imagens virais será desativada: {str(e)}")
-
-logger = logging.getLogger(__name__)
 
 class AlibabaWebSailorAgent:
     """Agente WebSailor inteligente para navegação e análise web profunda"""
@@ -269,7 +269,24 @@ class AlibabaWebSailorAgent:
             return []
             
         try:
-            return await self.viral_image_finder.search_images(query)
+            # Integração completa com o ViralImageFinder
+            logger.info(f"🔍 Buscando imagens virais para query: {query}")
+            viral_results = await self.viral_image_finder.search_images(query)
+            
+            # Processa resultados para garantir formato consistente
+            processed_images = []
+            for img in viral_results:
+                processed_images.append({
+                    'url': img.get('url', ''),
+                    'title': img.get('title', ''),
+                    'source': img.get('source', 'ViralImageFinder'),
+                    'engagement': img.get('engagement', 0),
+                    'thumbnail': img.get('thumbnail', ''),
+                    'width': img.get('width', 0),
+                    'height': img.get('height', 0)
+                })
+            
+            return processed_images
         except Exception as e:
             logger.error(f"❌ Erro ao buscar imagens virais: {str(e)}")
             return []
