@@ -695,16 +695,34 @@ def _generate_collection_report(
                 if 'comments' in metrics:
                     report += f"**Comentários:** {safe_format_int(metrics['comments'])}  \n"
             
-            # Verifica se o caminho da imagem existe antes de adicioná-lo
-            img_path = screenshot.get('relative_path', '')
-            # Ajuste o caminho base conforme a estrutura do seu projeto
-            full_img_path = os.path.join("analyses_data", "files", session_id, os.path.basename(img_path)) 
-            if img_path and os.path.exists(full_img_path):
-                 report += f"![Screenshot {i}]({img_path})  \n\n"
-            elif img_path: # Se o caminho existir, mas o arquivo não, mostra o caminho
-                 report += f"![Screenshot {i}]({img_path}) *(Imagem não encontrada localmente)*  \n\n"
+            # --- FIX: Correctly check for image existence and generate relative path ---
+
+            # Get the absolute path of the screenshot, which is more reliable for existence checks.
+            # We assume the viral_content_analyzer provides this.
+            absolute_img_path = screenshot.get('absolute_path')
+
+            # Fallback for getting the path if absolute_path is not available
+            if not absolute_img_path:
+                relative_img_path_from_root = screenshot.get('relative_path', '')
+                if relative_img_path_from_root:
+                    absolute_img_path = os.path.abspath(os.path.join("analyses_data", relative_img_path_from_root))
+
+            if absolute_img_path and os.path.exists(absolute_img_path):
+                # The report is saved in 'analyses_data/{session_id}/'.
+                report_dir = os.path.join("analyses_data", session_id)
+
+                # Calculate the correct relative path from the report's directory to the image.
+                correct_relative_path = os.path.relpath(absolute_img_path, start=report_dir)
+
+                # Ensure the path uses forward slashes for markdown compatibility.
+                markdown_path = correct_relative_path.replace(os.path.sep, '/')
+
+                report += f"![Screenshot {i}]({markdown_path})  \n\n"
+            elif absolute_img_path:
+                # If the path was provided but the file doesn't exist, note it.
+                report += f"*(Imagem não encontrada em: {absolute_img_path})*  \n\n"
             else:
-                 report += "*Imagem não disponível.*  \n\n"
+                report += "*Imagem não disponível.*  \n\n"
     else:
         report += "---\n\n## EVIDÊNCIAS VISUAIS CAPTURADAS\n\nNenhum screenshot foi capturado.\n\n"
 
